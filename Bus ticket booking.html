@@ -1,0 +1,32 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Bus ticket booking system prototype</title><style>:root{color-scheme:light;--bg:#eef2f7;--card:#fff;--ink:#14213d;--line:#c9d1de;--ac:#c2185b}@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#111a2b;--card:#1b263b;--ink:#eef2f8;--line:#3b4a66}}:root[data-theme=dark]{color-scheme:dark;--bg:#111a2b;--card:#1b263b;--ink:#eef2f8;--line:#3b4a66}*{box-sizing:border-box}body{margin:0;font-family:system-ui,sans-serif;background:var(--bg);color:var(--ink)}main{max-width:920px;margin:auto;padding:16px}button,input,select{font:inherit;padding:8px 12px;border-radius:6px;border:1px solid var(--line);background:var(--card);color:var(--ink)}button{cursor:pointer}button.go{background:var(--ac);color:#fff;border-color:var(--ac)}button:disabled{opacity:.45;cursor:not-allowed}:focus-visible{outline:3px solid var(--ac)}.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.box{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;margin:10px 0}[hidden]{display:none!important}
+.bus{border:3px solid var(--ink);border-radius:46px 46px 16px 16px;background:var(--card);padding:14px;width:310px;max-width:100%}
+.front{display:flex;justify-content:space-between;border-bottom:2px dashed var(--line);padding:4px 6px 10px;margin-bottom:12px;font-size:13px}
+.grid{display:grid;gap:8px;justify-content:center}.seater{grid-template-columns:repeat(2,44px) 36px repeat(2,44px)}.sleeper{grid-template-columns:52px 36px repeat(2,52px)}
+.seat{height:44px;padding:0;font-size:12px;border:2px solid #2e7d32;border-bottom-width:7px}.sleeper .seat{height:88px}
+.seat.sel{background:#2e7d32;color:#fff}.seat.booked{background:#9aa3b2;border-color:#7b8495;color:#fff}.seat.ladies{border-color:#c2185b;background:#fbd5e5;color:#7a0f3a}
+.key{display:inline-block;width:18px;height:18px;border-radius:4px;border:2px solid #2e7d32;vertical-align:middle}
+.cols{display:flex;gap:18px;flex-wrap:wrap;align-items:flex-start;justify-content:center}.side{flex:1;min-width:240px}
+</style></head><body><main><h1>Bus ticket booking</h1>
+<section id="s1" class="box row"><label>From <select id="from"><option>Chennai</option><option>Madurai</option></select></label><label>To <select id="to"><option>Bengaluru</option><option>Coimbatore</option></select></label><label>Date <input type="date" id="date" value="2027-01-05"></label><button class="go" onclick="show(2)">Search buses</button></section>
+<section id="s2" hidden><h2>Choose a bus</h2><div id="buses"></div><button onclick="show(1)">Back</button></section>
+<section id="s3" hidden><h2 id="bn"></h2><div class="row" id="decks"><button onclick="deck(0)">Lower deck</button><button onclick="deck(1)">Upper deck</button></div>
+<div class="cols"><div class="bus"><div class="front"><span>Door</span><span>Front</span><span>Driver ◎</span></div><div id="map" class="grid"></div></div>
+<div class="side"><div class="box row"><span><i class="key"></i> Available</span><span><i class="key" style="background:#2e7d32"></i> Selected</span><span><i class="key" style="background:#9aa3b2;border-color:#7b8495"></i> Booked</span><span><i class="key" style="background:#fbd5e5;border-color:#c2185b"></i> Ladies only</span></div>
+<div class="box"><p id="sum"></p><div class="row"><button onclick="show(2)">Back</button><button class="go" id="next" onclick="show(4)">Enter passenger details</button></div></div></div></div></section>
+<section id="s4" hidden><h2>Passenger details</h2><form onsubmit="book(event)"><div id="pax"></div><div class="box row"><label>Mobile <input required pattern="[0-9]{10}" inputmode="numeric" title="10 digits"></label><button type="button" onclick="show(3)">Back</button><button class="go">Confirm booking</button></div></form></section>
+<section id="s5" hidden><h2>Booking confirmed</h2><div class="box" id="ticket"></div><button onclick="location.reload()">Book another</button></section></main>
+<script>const $=i=>document.getElementById(i),buses=[{n:'Express AC Seater (2+2)',t:'06:30',p:550,type:'seater'},{n:'Night AC Sleeper (2+1)',t:'22:15',p:950,type:'sleeper'}];
+let bus,sel=[],d=0;
+function show(n){if(n==2){if($('from').value==$('to').value)return;$('buses').innerHTML=buses.map((b,i)=>`<div class="box row"><b>${b.n}</b><span>Departs ${b.t}, ₹${b.p} per seat</span><button class="go" onclick="pick(${i})">View seats</button></div>`).join('')}
+if(n==4)$('pax').innerHTML=sel.map(s=>`<div class="box row"><b>Seat ${s.id}</b><input required placeholder="Name"><input required type="number" min="1" max="110" placeholder="Age"><select required aria-label="Gender">${s.l?'<option>Female</option>':'<option value="">Gender</option><option>Female</option><option>Male</option><option>Other</option>'}</select></div>`).join('');
+for(let i=1;i<6;i++)$('s'+i).hidden=i!=n}
+function pick(i){bus=buses[i];sel=[];$('bn').textContent=bus.n;$('decks').hidden=bus.type!='sleeper';deck(0);show(3)}
+function deck(n){d=n;draw()}
+function draw(){const sl=bus.type=='sleeper',cols=sl?['A',null,'B','C']:['A','B',null,'C','D'],m=$('map');m.className='grid '+bus.type;m.innerHTML='';
+for(let r=1;r<=(sl?5:10);r++)cols.forEach((c,x)=>{if(!c){m.append(document.createElement('span'));return}
+const id=(sl?(d?'U':'L'):'')+c+r,h=(r*7+x*3+d)%11,booked=h<3,l=h==4,on=sel.some(s=>s.id==id),b=document.createElement('button');
+b.className='seat'+(booked?' booked':on?' sel':l?' ladies':'');b.textContent=id;b.disabled=booked;b.setAttribute('aria-pressed',on);b.setAttribute('aria-label','Seat '+id+(booked?', booked':l?', ladies only':''));
+b.onclick=()=>{if(on)sel=sel.filter(s=>s.id!=id);else if(sel.length<6)sel.push({id,l});draw()};m.append(b)});
+$('sum').textContent=sel.length?`Seats ${sel.map(s=>s.id).join(', ')}. Total ₹${sel.length*bus.p}`:'Select up to 6 seats.';$('next').disabled=!sel.length}
+function book(e){e.preventDefault();$('ticket').innerHTML=`<b>PNR BT${Date.now()%1e6}</b><p>${$('from').value} to ${$('to').value}, ${$('date').value} at ${bus.t}</p><p>${bus.n}<br>Seats ${sel.map(s=>s.id).join(', ')}<br>Fare ₹${sel.length*bus.p}</p><p>Demo ticket. No payment was taken.</p>`;show(5)}
+</script></body></html>
